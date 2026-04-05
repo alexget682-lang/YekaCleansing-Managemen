@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>የየካ ክ/ከተማ ፅዳት አስተዳደር - የሠራተኞች ፊርማ</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        :root { --primary: #2c3e50; --secondary: #27ae60; --light: #ecf0f1; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: var(--light); margin: 0; padding: 20px; }
+        .container { max-width: 1000px; margin: auto; background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        h2 { text-align: center; color: var(--primary); border-bottom: 2px solid var(--secondary); padding-bottom: 10px; }
+        .controls { display: flex; justify-content: dotted; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
+        th, td { border: 1px solid #ddd; padding: 12px; text-align: left; }
+        th { background-color: var(--primary); color: white; }
+        tr:nth-child(even) { background-color: #f9f9f9; }
+        .btn { padding: 8px 12px; cursor: pointer; border: none; border-radius: 4px; color: white; font-weight: bold; transition: 0.3s; }
+        .btn-in { background-color: #2980b9; }
+        .btn-out { background-color: #e67e22; }
+        .btn-export { background-color: #27ae60; width: 100%; margin-top: 20px; font-size: 16px; padding: 15px; }
+        .btn:hover { opacity: 0.8; }
+        .time-label { font-size: 11px; display: block; color: #666; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>የየካ ክ/ከተማ ፅዳት አስተዳደር ጽ/ቤት የሠራተኞች የሰዓት መቆጣጠሪያ</h2>
+    
+    <div class="controls">
+        <p><strong>የሥራ ሰዓት፡</strong> ጠዋት 2:30 | ምሳ 6:30 | ከምሳ በኋላ 7:30 | መውጫ 11:30</p>
+    </div>
+
+    <table id="attendanceTable">
+        <thead>
+            <tr>
+                <th>ተ.ቁ</th>
+                <th>የሠራተኛው ስም</th>
+                <th>ጠዋት መግቢያ (2:30)</th>
+                <th>ምሳ መውጫ (6:30)</th>
+                <th>ከምሳ በኋላ (7:30)</th>
+                <th>ማታ መውጫ (11:30)</th>
+            </tr>
+        </thead>
+        <tbody id="staffBody">
+            </tbody>
+    </table>
+
+    <button class="btn btn-export" onclick="exportToExcel()">ሪፖርቱን በኤክስኤል (Excel) አውርድ</button>
+</div>
+
+<script>
+    const staffNames = [
+        "አቶ ተስፋ ክንዴ", "አቶ አለልኝ ጌታቸው", "አቶ ስንታየሁ እንዳለ", "አቶ ምንተስኖት ታምሩ", "ወ/ሮ ወደርየለሽ ደጀኔ",
+        "አቶ አበበ መላክ", "አቶ ፀዳል ያረጋል", "ወ/ሮ ፀሃይ ሽመልስ", "አቶ አኒፍ", "አቶ ሙሉነህ", "አቶ ደምሰው መውደድ",
+        "አቶ መኳንንት አስማረ", "ወ/ሮ ሳባ ሉሌ", "ወ/ሮ አብርኸት ተክሉ", "አቶ አማረ አብጤ", "አቶ ናትናኤል ገረመው",
+        "አቶ ባደታ ገብሬ", "አቶ ወንዶሰን ሃዋዝ", "ወ/ሮ አበባ ገ/ማርያም", "ወ/ሮ ጥሩወርቅ አባይ", "ወ/ሮ ጎጃም አለም",
+        "አቶ አውግቸው ኪዳኔ", "አቶ መሳፍንት ዘውዴ", "አቶ ሽመልስ ከበደ", "ወ/ሮ ራሄል ቁ1", "ራሄል ቁ2", "ወ/ሮ ሰብለ ተሾመ",
+        "ወ/ሮ ርብቃ ታደሰ", "አቶ አዳም መዝገቡ", "አቶ አዲስ ብርሃኑ", "አቶ እሸቱ", "አቶ ኃ/ማርያም ሙሴ", "አቶ ኤፍሬም መኮነን",
+        "ወ/ሮ ሽዋዬ ጌትዬ", "ወ/ሪት ቃልኪዳን", "አቶ አበራ ሙላት", "ወ/ሮ ዮርዳኖስ"
+    ];
+
+    const tbody = document.getElementById('staffBody');
+
+    // ሰንጠረዡን መሙላት
+    staffNames.forEach((name, index) => {
+        let row = `<tr>
+            <td>${index + 1}</td>
+            <td><strong>${name}</strong></td>
+            <td><button class="btn btn-in" onclick="sign(this)">ፈርም</button></td>
+            <td><button class="btn btn-out" onclick="sign(this)">ፈርም</button></td>
+            <td><button class="btn btn-in" onclick="sign(this)">ፈርም</button></td>
+            <td><button class="btn btn-out" onclick="sign(this)">ፈርም</button></td>
+        </tr>`;
+        tbody.innerHTML += row;
+    });
+
+    // የፊርማ ተግባር
+    function sign(btn) {
+        const now = new Date();
+        const timeString = now.getHours() + ":" + now.getMinutes().toString().padStart(2, '0');
+        btn.parentElement.innerHTML = `<span class="time-label">የተፈረመበት ሰዓት:</span> <strong>${timeString}</strong>`;
+    }
+
+    // ወደ Excel የመቀየር ተግባር
+    function exportToExcel() {
+        const table = document.getElementById("attendanceTable");
+        const wb = XLSX.utils.table_to_book(table, {sheet: "የየካ ፅዳት ሪፖርት"});
+        const date = new Date().toISOString().slice(0, 10);
+        XLSX.writeFile(wb, `የየካ_ፅዳት_ሪፖርት_${date}.xlsx`);
+    }
+</script>
+
+</body>
+</html>
